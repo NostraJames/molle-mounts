@@ -1,3 +1,5 @@
 __pycache__/
 *.blend1
 *.bak*
+anim/frames/
+anim/p_*.png

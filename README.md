@@ -39,6 +39,20 @@ top of the file (`SLOT_W`, `SLOT_H`, `PITCH`, `PANEL_T`, `TAPER`, ...) and rebui
    let the plate drop; the feet lock behind the bar.
 4. Slide a holder down the rail until it bottoms on the stop. Lift it straight up to remove it.
 
+## Animation
+
+`anim.py` keys a 19 s usage animation (hang the plate, slide the holder on, drop a strap roll in,
+grab it and put it back, swap the holder); `render_anim.py` renders `anim/molle_mounts.mp4`
+(960x540). Resumable, since headless EEVEE can segfault on this machine:
+
+```
+until blender -b --python render_anim.py | grep -q wrote; do :; done
+mpv anim/molle_mounts.mp4
+```
+
+Preview single frames with `FRAMES=60,215 blender -b --python render_anim.py`. To watch it in a
+live Blender, `exec(open("anim.py").read()); build_anim()` and press Space.
+
 ## Silence rules
 
 - No loose clearance wherever an item can move: preload with the wedge dovetail and TPU.
