@@ -39,7 +39,29 @@ top of the file (`SLOT_W`, `SLOT_H`, `PITCH`, `PANEL_T`, `TAPER`, ...) and rebui
    let the plate drop; the feet lock behind the bar.
 4. Slide a holder down the rail until it bottoms on the stop. Lift it straight up to remove it.
 
+## Hatchet and tactical shovel (prototype, average sizes)
+
+All item sizes are **assumed averages** (`molle.py`, "gear holders"): hatchet 14" with a 38 x 24 mm
+handle and a 110 x 45 x 30 mm head; hand shovel 330 mm with a 30 mm shaft and a 120 x 130 x 3 mm
+blade. Replace them with real measurements, rebuild, and the holders follow.
+
+Each item uses two holders on two base plates at least 150 mm apart. Every holder has the same
+dovetail back, so it slides onto any plate.
+
+| Holder | Plates | What it does |
+| --- | --- | --- |
+| `head_cradle_petg` + `head_pad_tpu` + `head_band_tpu` | top | Hatchet head sits on a shelf; the handle drops through a slot; TPU strap loops over two posts across the head and pulls it back onto the pad. |
+| `clip_hatchet_petg` + `clip_hatchet_liner_tpu` | lower | Snap-in clip for the handle (TPU-lined pocket, narrower mouth). |
+| `blade_cradle_petg` + `blade_liner_tpu` | bottom | Shovel blade's bottom edge drops into a TPU-lined slot. |
+| `clip_shovel_petg` + `clip_shovel_liner_tpu` | upper | Snap-in clip for the round shaft. |
+
+Remove: flip the strap off, lift 8 mm (hatchet) or 40 mm (shovel), pull straight out.
+
 ## Animation
+
+`anim_loadout.py` shows the hatchet and shovel going on and off (`ANIM=anim_loadout.py blender -b --python render_anim.py` writes `anim/loadout.mp4`).
+
+## Animation (first mount)
 
 `anim.py` keys a 19 s usage animation (hang the plate, slide the holder on, drop a strap roll in,
 grab it and put it back, swap the holder); `render_anim.py` renders `anim/molle_mounts.mp4`

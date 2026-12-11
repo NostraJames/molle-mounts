@@ -148,6 +148,80 @@ def build_gauge():
         parts.append(t); x += w + gap
     return union("slot_gauge", parts)
 
+
+# ---- gear holders (ASSUMED average item sizes; replace with measured ones) --------------------
+# Hatchet (14"): handle 38 x 24 mm oval, head 110 long (poll to bit) x 45 tall x 30 thick, 355 long.
+# Tactical hand shovel: 30 mm round shaft, blade 120 wide x 130 long x 3 mm, 330 long overall.
+HATCH_CX    = -30.0    # handle axis, relative to the holder centre (head is centred on the holder)
+HANDLE_Y    = 38.0     # handle / head centre line in Y (head back at 23, pad 3 mm behind it)
+HANDLE_W, HANDLE_D = 38.0, 24.0
+SHAFT_D, SHAFT_Y = 30.0, 37.5
+BLADE_T, BLADE_Y = 3.0, 37.5
+EXTRA = {}
+
+
+def cyl(name, cx, cy, r, z0, z1, n=32):
+    pts = [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    return mesh_obj(name, [(x, y, z) for z in (z0, z1) for x, y in pts], hull=True)
+
+def sub(a, *cutters):
+    for c in cutters: boolean(a, c, "DIFFERENCE")
+    return a
+
+def cut_channel(h, z0, z1):
+    hn = NECK_HALF_BOTTOM - TAPER + CH_CLR
+    ch = trapezoid_rail("ch", PLATE_T - 0.5, RAIL_H + 0.8, hn - 0.5, RAIL_H + 0.8, z0 - 1, z1 + 1)
+    return boolean(h, ch, "DIFFERENCE")
+
+def build_head_cradle():
+    """Hatchet head shelf: handle drops through the slot, head rests on the shelf against a TPU pad,
+    a TPU strap loops over two posts across the front of the head."""
+    z0 = STOP_H; zs = z0 + 46
+    h = union("head_cradle", [box("body", -18, 18, PLATE_T, 20, z0, z0 + 60),
+                              box("wing", -58, 58, 14, 20, z0, zs + 50),
+                              box("shelf", -68, 68, 20, 58, zs - 10, zs),
+                              box("p1", -66, -60, 49, 57, zs, zs + 34),
+                              box("p2", 60, 66, 49, 57, zs, zs + 34)])
+    sub(h, box("slot", HATCH_CX - 20, HATCH_CX + 20, 20, 59, zs - 11, zs + 1))
+    cut_channel(h, z0, z0 + 60)
+    pad = box("head_pad", -52, 52, 20, 23, zs, zs + 45)
+    band = box("head_band", -71, 71, 54.3, 56.3, zs + 16, zs + 26)
+    sub(band, box("h1", -66.3, -59.7, 48, 58, zs - 1, zs + 40), box("h2", 59.7, 66.3, 48, 58, zs - 1, zs + 40))
+    return h, pad, band
+
+def build_handle_clip(kind):
+    """Snap-in clip for a handle or shaft: PETG block, pocket lined with TPU, narrower mouth at the front."""
+    z0 = STOP_H; H = 40
+    def tools(lo, hi):
+        if kind == "hatchet":
+            cx = HATCH_CX
+            return (box("po", cx - 21, cx + 21, 24, 52, lo, hi), box("pg", cx - 19, cx + 19, 26, 50, lo - 1, hi + 1),
+                    box("pm", cx - 17, cx + 17, 51, 60, lo, hi), box("lm", cx - 16, cx + 16, 49, 60, lo - 1, hi + 1))
+        r = SHAFT_D / 2
+        return (cyl("po", 0, SHAFT_Y, r + 2, lo, hi), cyl("pg", 0, SHAFT_Y, r, lo - 1, hi + 1),
+                box("pm", -13.9, 13.9, SHAFT_Y + 0.5, 62, lo, hi), box("lm", -12.9, 12.9, SHAFT_Y + 0.5, 62, lo - 1, hi + 1))
+    blk = box("blk", -56, -4, 14, 58, z0, z0 + H) if kind == "hatchet" else box("blk", -26, 26, 14, 60, z0, z0 + H)
+    h = union("clip_" + kind, [box("body", -18, 18, PLATE_T, 20, z0, z0 + H), blk])
+    po, pg, pm, lm = tools(z0 - 1, z0 + H + 1)
+    sub(h, po, pm)
+    cut_channel(h, z0, z0 + H)
+    po, pg, pm, lm = tools(z0 - 2, z0 + H + 2)
+    liner = sub(po, pg, lm)
+    boolean(liner, box("trim", -100, 100, 0, 100, z0, z0 + H), "INTERSECT")   # trimming last keeps the caps clean
+    liner.name = liner.data.name = "clip_%s_liner" % kind
+    bpy.data.objects.remove(pm, do_unlink=True)
+    return h, liner
+
+def build_blade_cradle():
+    """Shovel blade slot: the blade's bottom edge drops into a TPU-lined groove."""
+    z0 = STOP_H; H = 50
+    h = union("blade_cradle", [box("body", -18, 18, PLATE_T, 20, z0, z0 + H), box("blk", -45, 45, 14, 60, z0, z0 + H)])
+    sub(h, box("g", -43, 43, BLADE_Y - 4, BLADE_Y + 4, z0 + 22, z0 + H + 1))
+    cut_channel(h, z0, z0 + H)
+    liner = box("blade_liner", -43, 43, BLADE_Y - 4, BLADE_Y + 4, z0 + 22, z0 + H)
+    sub(liner, box("s", -44, 44, BLADE_Y - BLADE_T / 2 - 0.3 + 0.0, BLADE_Y + BLADE_T / 2 - 0.3 + 0.0 + 0.0, z0 + 24, z0 + H + 1))
+    return h, liner
+
 def export(ob, fname, rot=None):
     ob2 = ob.copy(); ob2.data = ob.data.copy(); bpy.context.scene.collection.objects.link(ob2)
     if rot: ob2.rotation_euler = rot
@@ -166,12 +240,22 @@ def main(do_export=True):
     for ob in list(bpy.data.objects): bpy.data.objects.remove(ob, do_unlink=True)
     plate = build_base_plate(); pad = build_pad(); hook = build_hook_holder()
     gauge = build_gauge(); gauge.location = (-120, 0, 0)
+    hc, hpad, hband = build_head_cradle()
+    cr, crl = build_handle_clip("hatchet"); cs, csl = build_handle_clip("shovel"); bc, bcl = build_blade_cradle()
+    EXTRA.update(head_cradle=hc, head_pad=hpad, head_band=hband, clip_hatchet=cr, clip_hatchet_liner=crl,
+                 clip_shovel=cs, clip_shovel_liner=csl, blade_cradle=bc, blade_liner=bcl)
     if do_export:
         r = (0, math.pi / 2, 0)        # lie on the side: X up, so fingers and dovetail print in-plane
         export(plate, "base_plate_petg.stl", r)
         export(hook, "hook_holder_petg.stl", r)
         export(pad, "base_pad_tpu.stl", (math.pi / 2, 0, 0))
         export(gauge, "slot_gauge_petg.stl")
+        for ob, fn, rot in ((hc, "head_cradle_petg.stl", r), (cr, "clip_hatchet_petg.stl", r),
+                            (cs, "clip_shovel_petg.stl", r), (bc, "blade_cradle_petg.stl", r),
+                            (hpad, "head_pad_tpu.stl", (math.pi / 2, 0, 0)), (hband, "head_band_tpu.stl", (math.pi / 2, 0, 0)),
+                            (crl, "clip_hatchet_liner_tpu.stl", None), (csl, "clip_shovel_liner_tpu.stl", None),
+                            (bcl, "blade_liner_tpu.stl", None)):
+            export(ob, fn, rot)
     return plate, pad, hook, gauge
 
 if __name__ == "__main__":
