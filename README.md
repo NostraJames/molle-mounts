@@ -1,5 +1,7 @@
 # molle-mounts
 
+![Render: gear dropping into the hook holder on the MOLLE panel](docs/screenshot.png)
+
 Quiet, modular, quick-release mounts for a slotted MOLLE panel on a 4Runner rear window: a base
 plate that hangs on the panel slots, plus swappable holders (hook now; axe, shovel, knife and
 recovery-gear holders next). Designed parametrically in Blender (Python), printed in PETG with TPU
